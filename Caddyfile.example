@@ -1,0 +1,25 @@
+# Niu Board behind Caddy: the board's files and Vikunja's API on one address (login and attachments need that).
+# Replace the two host names, the Vikunja address and the folder; Vikunja's own pages keep their own address.
+board.example.com {
+	encode zstd gzip
+	handle /api/* {
+		reverse_proxy localhost:3456
+	}
+	handle {
+		header Cache-Control "no-cache"
+		# scripts, fonts, images and requests only from this address; nobody may frame the board
+		header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		root * /srv/niu-board/web
+		file_server
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+	}
+}
+
+vikunja.example.com {
+	reverse_proxy localhost:3456
+}

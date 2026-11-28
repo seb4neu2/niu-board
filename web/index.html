@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#191a1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Niu Board</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="css/board.css">
+<link rel="stylesheet" href="css/windows.css">
+<!-- modulepreload (#667): written by tests/preload.js, do not edit -->
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/config.js">
+<link rel="modulepreload" href="js/api.js">
+<link rel="modulepreload" href="js/state.js">
+<link rel="modulepreload" href="js/data.js">
+<link rel="modulepreload" href="js/render.js">
+<link rel="modulepreload" href="js/desc.js">
+<link rel="modulepreload" href="js/files.js">
+<link rel="modulepreload" href="js/windows.js">
+<link rel="modulepreload" href="js/time.js">
+<link rel="modulepreload" href="js/card.js">
+<link rel="modulepreload" href="js/comments.js">
+<link rel="modulepreload" href="js/upload.js">
+<link rel="modulepreload" href="js/live.js">
+<link rel="modulepreload" href="js/board.js">
+<link rel="modulepreload" href="js/timepop.js">
+<link rel="modulepreload" href="js/sessions.js">
+<link rel="modulepreload" href="js/queue.js">
+<link rel="modulepreload" href="js/advisor.js">
+<link rel="modulepreload" href="js/nav.js">
+<link rel="modulepreload" href="js/history.js">
+<link rel="modulepreload" href="js/find.js">
+<link rel="modulepreload" href="js/queuectl.js">
+<link rel="modulepreload" href="js/task.js">
+<link rel="modulepreload" href="js/mdview.js">
+<link rel="modulepreload" href="js/mdext.js">
+<link rel="modulepreload" href="js/summary.js">
+<link rel="modulepreload" href="js/share.js">
+<link rel="modulepreload" href="js/offline.js">
+<link rel="modulepreload" href="js/login.js">
+<link rel="modulepreload" href="js/rewrite.js">
+<link rel="modulepreload" href="js/account.js">
+<link rel="modulepreload" href="js/events.js">
+<link rel="modulepreload" href="js/docs.js">
+<link rel="modulepreload" href="js/errors.js">
+<link rel="modulepreload" href="js/touch.js">
+<!-- /modulepreload -->
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="st-next" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 4.2V8l2.6 1.7" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="st-wait" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6.2 5.4v5.2M9.8 5.4v5.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+<symbol id="cm-me" viewBox="0 0 16 16"><path d="M3 1.8h10a2 2 0 0 1 2 2v6.4a2 2 0 0 1-2 2H8.2l-3.6 2.6v-2.6H3a2 2 0 0 1-2-2V3.8a2 2 0 0 1 2-2z" fill="currentColor"/><circle cx="8" cy="5.6" r="1.7" fill="var(--hole)"/><path d="M4.7 10.4c.5-1.6 1.8-2.5 3.3-2.5s2.8.9 3.3 2.5z" fill="var(--hole)"/></symbol>
+<symbol id="cm-cl" viewBox="0 0 16 16"><path d="M3 2.5h10a1.4 1.4 0 0 1 1.4 1.4v6.2A1.4 1.4 0 0 1 13 11.5H7.9l-2.8 2.1v-2.1H3a1.4 1.4 0 0 1-1.4-1.4V3.9A1.4 1.4 0 0 1 3 2.5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 4.7v4M6.2 5.6l3.6 2.2M9.8 5.6 6.2 7.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></symbol>
+</defs></svg>
+
+<form class="login" id="login" hidden>
+  <h1>Niu Board</h1>
+  <div class="part" id="pwbox">
+    <input id="user" name="username" autocomplete="username" placeholder="User name" aria-label="User name">
+    <input id="pass" name="password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password">
+    <button class="send" type="submit">Log in</button>
+  </div>
+  <div class="part" id="lockbox" hidden>
+    <button class="send" type="button" data-act="unlock">Unlock with fingerprint</button>
+    <button class="linkbtn" type="button" data-act="usepassword">Use password instead</button>
+  </div>
+  <div class="part" id="askbox" hidden>
+    <span class="ask">Use your fingerprint next time?</span>
+    <button class="send" type="button" data-act="lockyes">Yes, use fingerprint</button>
+    <button class="linkbtn" type="button" data-act="lockno">Not now</button>
+  </div>
+  <p id="loginerr" hidden></p>
+</form>
+<div id="app" hidden>
+<header class="gutter">
+  <span class="brand">Niu Board</span>
+  <div class="bar">
+    <nav class="projects" id="projects" aria-label="Projects"></nav>
+    <span id="newpslot"></span>
+    <button class="addp sessb" id="sessb" data-act="sessopen" title="Claude's card conversations: running now and recent" hidden>▶ Session</button>
+    <button class="allc" id="allc" data-act="expandall"></button>
+    <button class="addp advb" id="advb" data-act="adv" aria-label="Advisor" title="Advisor: what next" hidden></button>
+    <button class="addp" id="findb" data-act="find" aria-label="Search tasks" title="Search tasks (/)" aria-expanded="false">⌕</button>
+    <button class="addp" id="look" data-act="look"></button>
+    <button class="addp" id="acct" data-act="acct" aria-label="Login options" title="Login options" aria-expanded="false">⋯</button>
+  </div>
+  <div class="dots" id="dots"></div>
+  <div class="menu top" id="acctmenu" hidden></div>
+  <div class="menu top" id="addmenu" hidden></div>
+  <div class="menu top find" id="findmenu" hidden><form data-find role="search"><input id="findq" type="search" enterkeyhint="search" placeholder="Task number or words" aria-label="Task number or words" autocomplete="off"><button type="button" class="icon" data-act="findclose" aria-label="Close search">✕</button></form><div id="findres" aria-live="polite"></div></div>
+</header>
+<div class="tabs gutter" id="tabs"></div>
+<div class="lblbar gutter" id="lblbar" hidden></div>
+<main class="board" id="board"></main>
+<div id="overlay"></div>
+<div id="advisor"></div>
+<div id="pull" class="pull" hidden></div>
+<div id="toast"></div>
+<button type="button" class="topbar newver" id="newver" data-act="reloadnew" hidden>New version · tap to reload</button>
+<div class="topbar offbar" id="offbar" role="status" hidden></div>
+</div>
+<script type="module" src="js/errors.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

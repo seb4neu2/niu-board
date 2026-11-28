@@ -1,0 +1,9 @@
+#!/bin/sh
+# The reload bar (#327): web/version.json = the commit of the web/ folder (changes only when web/ does), read by
+# offline.js. Not committed (.gitignore). Linked as post-commit, post-merge, post-rewrite and post-checkout:
+#   for h in post-commit post-merge post-rewrite post-checkout; do ln -sf ../../tests/version-hook .git/hooks/$h; done
+top=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+[ -d "$top/web" ] || exit 0
+v=$(git -C "$top" rev-parse --short HEAD:web 2>/dev/null) || exit 0
+printf '{"v":"%s"}\n' "$v" > "$top/web/version.json.tmp" && mv "$top/web/version.json.tmp" "$top/web/version.json"
+exit 0

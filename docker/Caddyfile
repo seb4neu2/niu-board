@@ -1,0 +1,24 @@
+# The board's files and Vikunja's API on one address (the login and the attachments need that).
+{$BOARD_SITE::80} {
+	encode zstd gzip
+	handle /api/* {
+		reverse_proxy vikunja:3456
+	}
+	handle /js/config.js {
+		header Cache-Control "no-cache"
+		root * /gen
+		file_server
+	}
+	handle {
+		header Cache-Control "no-cache"
+		root * /srv/web
+		file_server
+	}
+	header {
+		# scripts, fonts, images and requests only from this address; nobody may frame the board
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		X-Frame-Options DENY
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+}

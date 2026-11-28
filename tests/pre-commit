@@ -1,0 +1,5 @@
+#!/bin/sh
+# pre-commit: ln -sf ../../tests/pre-commit .git/hooks/pre-commit
+top=$(git rev-parse --show-toplevel)
+node "$top/tests/preload.js" >/dev/null && git add "$top/web/index.html"
+node "$top/tests/run.js"

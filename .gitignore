@@ -1,0 +1,5 @@
+tests/out/
+tests/node_modules
+web/version.json
+.env
+.niu-export

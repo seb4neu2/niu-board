@@ -1,0 +1,37 @@
+# Niu Board + Vikunja in one go: cp .env.example .env, then docker compose up -d (see README, "Quick start").
+services:
+  vikunja:
+    image: vikunja/vikunja:${VIKUNJA_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      VIKUNJA_SERVICE_PUBLICURL: ${VIKUNJA_URL:-http://localhost:3456}/
+      VIKUNJA_SERVICE_JWTSECRET: ${VIKUNJA_SECRET:?set VIKUNJA_SECRET in .env}
+      VIKUNJA_SERVICE_TIMEZONE: ${TZ:-UTC}
+      VIKUNJA_SERVICE_ENABLEREGISTRATION: ${VIKUNJA_REGISTRATION:-true}
+      VIKUNJA_DATABASE_TYPE: sqlite
+      VIKUNJA_DATABASE_PATH: /db/vikunja.db
+    volumes:
+      - vikunja-files:/app/vikunja/files
+      - vikunja-db:/db
+    ports:
+      - "${VIKUNJA_PORT:-3456}:3456"
+
+  board:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [vikunja]
+    environment:
+      BOARD_SITE: ${BOARD_SITE:-:80}
+      VIKUNJA_URL: ${VIKUNJA_URL:-http://localhost:3456}
+    entrypoint: ["/bin/sh", "/docker/start.sh"]
+    volumes:
+      - ./web:/srv/web:ro
+      - ./docker:/docker:ro
+      - caddy-data:/data
+    ports:
+      - "${BOARD_PORT:-8080}:80"
+
+volumes:
+  vikunja-files:
+  vikunja-db:
+  caddy-data:

@@ -1,0 +1,9 @@
+{
+  "name": "niu-board-tests",
+  "private": true,
+  "description": "What tests/names.js needs to read the modules (the browser tests use the server's shared Playwright).",
+  "devDependencies": {
+    "acorn": "^8.14.0",
+    "eslint-scope": "^8.2.0"
+  }
+}
