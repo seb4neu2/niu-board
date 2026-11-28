@@ -1,11 +1,23 @@
 # Niu Board + Vikunja in one go: cp .env.example .env, then docker compose up -d (see README, "Quick start").
 services:
+  # new Docker volumes belong to root; Vikunja runs as user 1000, so they are handed over once before it starts
+  vikunja-init:
+    image: caddy:2-alpine
+    user: "0"
+    entrypoint: ["chown", "-R", "1000", "/app/vikunja/files", "/db"]
+    volumes:
+      - vikunja-files:/app/vikunja/files
+      - vikunja-db:/db
+
   vikunja:
     image: vikunja/vikunja:${VIKUNJA_VERSION:-latest}
     restart: unless-stopped
+    depends_on:
+      vikunja-init:
+        condition: service_completed_successfully
     environment:
       VIKUNJA_SERVICE_PUBLICURL: ${VIKUNJA_URL:-http://localhost:3456}/
-      VIKUNJA_SERVICE_JWTSECRET: ${VIKUNJA_SECRET:?set VIKUNJA_SECRET in .env}
+      VIKUNJA_SERVICE_SECRET: ${VIKUNJA_SECRET:?set VIKUNJA_SECRET in .env}
       VIKUNJA_SERVICE_TIMEZONE: ${TZ:-UTC}
       VIKUNJA_SERVICE_ENABLEREGISTRATION: ${VIKUNJA_REGISTRATION:-true}
       VIKUNJA_DATABASE_TYPE: sqlite
