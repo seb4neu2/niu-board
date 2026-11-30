@@ -3,14 +3,16 @@
 A fast Kanban board for [Vikunja](https://vikunja.io), on the phone and the laptop, made to work with an AI
 teammate (Claude): the column says whose turn it is, and the AI's notes, questions and live status show on the cards.
 
+**Every function, with pictures: [MANUAL.md](MANUAL.md).**
+
 - Plain browser modules, no build step: serve `web/` and it runs.
 - Works with any Vikunja (it only calls Vikunja's API with your own login).
 - Installable as an app (PWA), works offline from its last copy, shares from Android into a task.
 - Task windows, a "Your turn" queue, Markdown files, repeat and chain timers, history, search.
 
-![The board](screenshots/desktop-board.png)
+![The board](web/manual/img/board.png)
 
-<p><img src="screenshots/phone-board.png" width="260" alt="On the phone"> <img src="screenshots/desktop-task.png" width="560" alt="A task"></p>
+<p><img src="web/manual/img/phone-board.png" width="260" alt="On the phone"> <img src="web/manual/img/task.png" width="560" alt="A task"></p>
 
 ## Quick start (Docker)
 
@@ -59,6 +61,14 @@ Unit checks and a desktop and phone flow in headless Chromium on a fake API (no 
 
 ## License
 
-MIT, see `LICENSE`. Vikunja is a separate project under its own license (AGPL-3.0).
+Copyright © 2026 NiuSystems OÜ.
 
-Inside `web/`: the Lato font (SIL Open Font License 1.1, see `web/fonts/OFL.txt`) and [marked](https://github.com/markedjs/marked) (MIT).
+The Niu Board is free software under the **GNU Affero General Public License v3.0 only** (AGPL-3.0-only), see
+`LICENSE`: you may use, change and share it, and if you run a changed version for others over a network, you must
+offer them its source code.
+
+A **commercial license** without the AGPL's conditions is available from NiuSystems OÜ: ask in an issue.
+Contributions: see `CONTRIBUTING.md`.
+
+Vikunja is a separate project under its own license (AGPL-3.0). Inside `web/`: the Lato font (SIL Open Font
+License 1.1, see `web/fonts/OFL.txt`) and [marked](https://github.com/markedjs/marked) (MIT).

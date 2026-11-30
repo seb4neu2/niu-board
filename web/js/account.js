@@ -105,6 +105,7 @@ async function renderAcct() {
     + errorsHtml()
     + (brief ? '<button data-act="sysmap" title="How the whole system is built (Server #309)">System map</button>' : '')
     + (brief ? '<button data-act="toolbox" title="Every shared tool, and how a task waits: Do at, Repeat, After, vk wait (the list the sessions read)">Tools &amp; timers</button>' : '')
+    + '<button data-act="manual" title="Every function of the board, with pictures">Manual</button>'
     + '<button class="danger" data-act="logout">Log out</button>';
 }
 

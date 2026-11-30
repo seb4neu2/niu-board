@@ -64,11 +64,11 @@ self.addEventListener('fetch', e => {
   })());
 });
 
-// Offline reading (#327): the page's own files (the page, js/, css/, fonts/, vendor/, icons, manifest) are fetched
+// Offline reading (#327): the page's own files (the page, js/, css/, fonts/, vendor/, manual/, icons, manifest) are fetched
 // fresh first and a copy is kept in the cache "niu-shell"; with no network the copy answers, so the board opens and
 // draws the last board from IndexedDB (offline.js). Nothing else is ever cached here: not Vikunja, not our routes,
 // not version.json (the reload bar must see the server's).
-const SHELL = /^(?:|index\.html|(?:js|css|fonts|vendor)\/.+|icon-\d+\.png|manifest\.webmanifest)$/;
+const SHELL = /^(?:|index\.html|(?:js|css|fonts|vendor|manual)\/.+|icon-\d+\.png|manifest\.webmanifest)$/;
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url), scope = new URL(self.registration.scope);
   if (e.request.method !== 'GET' || url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;

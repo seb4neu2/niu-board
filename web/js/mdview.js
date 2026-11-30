@@ -5,7 +5,7 @@
 import { $, ACTIONS, API, colorOf, esc, FILE_BASE, fileWins, ICON_HALF, ICON_MAX, ICON_MIN, projectOf, S, byId, wide } from './state.js';
 import { call, srv, write } from './api.js';
 import { render, toast } from './render.js';
-import { placeNew } from './windows.js';
+import { closeMenus, placeNew } from './windows.js';
 import { fetchText } from './files.js';
 import { footSplit, mdDecor } from './mdext.js';
 
@@ -13,13 +13,21 @@ export const isMd = name => /\.(md|markdown)$/i.test(name || '');
 const ALLOW = new Set(['P', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'DEL', 'CODE', 'PRE', 'UL', 'OL', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'A', 'HR', 'SUP', 'SUB', 'KBD',
   'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TH', 'TD', 'SPAN', 'DIV', 'DETAILS', 'SUMMARY', 'INS', 'MARK']);
 
-// What marked wrote, cut to safe tags: no script, no outside picture (the page may load our own address only), links open in a new tab
-export function mdSafe(html) {
+// What marked wrote, cut to safe tags: no script, no outside picture (the page may load our own address only), links open in a new tab.
+// base (the board's own files only, e.g. the manual): a picture with a plain relative path stays, read from that folder.
+export function mdSafe(html, base = '') {
   const doc = new DOMParser().parseFromString(html || '', 'text/html');
   const walk = node => {
     for (const el of [...node.children]) {
       walk(el);
       if (['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'FORM', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(el.tagName)) { el.remove(); continue; }
+      const src = el.getAttribute('src') || '';
+      if (el.tagName === 'IMG' && base && /^[\w-][\w./-]*$/.test(src) && !src.includes('..')) {
+        const alt = el.getAttribute('alt') || '';
+        for (const a of [...el.attributes]) el.removeAttribute(a.name);
+        el.setAttribute('src', base + src); el.setAttribute('alt', alt); el.setAttribute('loading', 'lazy');
+        continue;
+      }
       if (el.tagName === 'IMG') { el.replaceWith(`🖼 ${el.getAttribute('alt') || el.getAttribute('src') || 'picture'}`); continue; }
       if (el.tagName === 'INPUT') { el.replaceWith(el.hasAttribute('checked') ? '☑ ' : '☐ '); continue; }
       if (!ALLOW.has(el.tagName)) { el.replaceWith(...el.childNodes); continue; }
@@ -36,9 +44,9 @@ export function mdSafe(html) {
   return doc.body.innerHTML;
 }
 let lib = null;
-export async function mdRender(text) {
+export async function mdRender(text, base = '') {
   lib ||= import('../vendor/marked.esm.js');   // loaded on the first file opened, not at start-up
-  const { marked } = await lib, md = t => mdSafe(marked.parse(t, { gfm: true, async: false }));
+  const { marked } = await lib, md = t => mdSafe(marked.parse(t, { gfm: true, async: false }), base);
   const { body, notes } = footSplit(text);   // GitHub's extras (#587): mdext.js
   return mdDecor(md(body), notes.map(([k, t]) => [k, md(t)]));
 }
@@ -64,6 +72,7 @@ const cheatHtml = id => `<div class="mdcheat" role="group" aria-label="Markdown 
   `<button type="button" data-act="mdput" data-id="${id}" data-i="${i}" title="${esc(r[1])}"><code>${esc(r[0])}</code><span>${esc(r[1])}</span></button>`).join('')}</div>`;
 
 let next = FILE_BASE;
+const MANUAL = 'manual/MANUAL.md';
 // A file has a view window (fileWins[id] = the file) and, after Edit, an editor window ({of: view id, role: 'edit'}) that
 // shares its text: view on the left, editor on the right, the view redrawn as you type (#579).
 const docOf = id => { const w = fileWins[id]; return w && w.role === 'edit' ? fileWins[w.of] : w; };
@@ -83,6 +92,7 @@ export function mdHtml(w, geo) {
     <div class="p-top"><div class="p-head"><h3>${editor ? '✎' : '📄'} ${esc(f.name)}</h3></div>
     <div class="p-acts"><span class="mdsub">${f.task ? `#${f.task}` : esc(f.doc?.dir || '')}</span><span class="wbtns">${swap}
       ${editor ? `<button class="place${me.help ? ' on' : ''}" data-act="mdhelp" data-id="${w.id}" title="Markdown cheat sheet" aria-label="Markdown cheat sheet" aria-pressed="${!!me.help}">Aa?</button><button class="place mdsave" data-act="mdsave" data-id="${w.id}">Save</button>`
+        : f.own ? ''
         : `<button class="place" data-act="mdedit" data-id="${w.id}"${f.text === null ? ' disabled' : ''}>${both ? 'Editor' : 'Edit'}</button>${f.doc ? '' : `<button class="place" data-act="mddown" data-id="${w.id}">Download</button>`}`}
       <button class="icon" data-act="minimize" data-id="${w.id}" aria-label="Minimize" title="Minimize to the bar at the bottom">${ICON_MIN}</button>
       <button class="icon maxb" data-act="maximize" data-id="${w.id}" aria-label="${w.slot === 'F' ? 'Back to its place' : 'Full screen'}">${w.slot === 'F' ? ICON_HALF : ICON_MAX}</button>
@@ -98,8 +108,12 @@ async function load(id) {
       const j = await r?.json().catch(() => null);
       if (!r?.ok) throw new Error(j?.message || (r ? `the server answered ${r.status}` : 'no connection'));
       f.text = j.text ?? ''; f.hash = j.hash;   // the hash goes back with Save: a file a session changed meanwhile is refused, not overwritten
+    } else if (f.own) {   // one of the board's own files (the manual, #710): read-only, its pictures beside it
+      const r = await fetch(f.own, { cache: 'no-cache' });
+      if (!r.ok) throw new Error(`the page answered ${r.status}`);
+      f.text = await r.text();
     } else f.text = await fetchText(`${API}/tasks/${f.task}/attachments/${f.att}`);
-    f.html = await mdRender(f.text);
+    f.html = await mdRender(f.text, f.own ? f.own.replace(/[^/]*$/, '') : '');
   } catch (e) { f.err = `The file could not be opened: ${e.message}`; }
   render();
 }
@@ -147,6 +161,16 @@ Object.assign(ACTIONS, {
       wid = next++;
       fileWins[wid] = { id: wid, doc: { dir, name }, project, name: dir === 'global' ? 'Global CLAUDE.md' : `${dir}/${name}`, text: null, html: '', draft: '', err: '', ed: null };
     }
+    show(wid);
+    history.replaceState(history.state, '', location.pathname + location.search);
+    render();
+    if (fileWins[wid].text === null && !fileWins[wid].err) load(wid);
+  },
+  // the manual (#710): web/manual/MANUAL.md, the same file GitHub shows as MANUAL.md
+  manual() {
+    let wid = Object.keys(fileWins).map(Number).find(k => fileWins[k].own === MANUAL);
+    if (!wid) { wid = next++; fileWins[wid] = { id: wid, own: MANUAL, name: 'Manual', text: null, html: '', draft: '', err: '', ed: null }; }
+    closeMenus();
     show(wid);
     history.replaceState(history.state, '', location.pathname + location.search);
     render();

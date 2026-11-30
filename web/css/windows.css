@@ -459,6 +459,7 @@ header { position: relative; }
 .mdwin .mdsave { background: #f08c1c; color: #1a1a1a; border-color: #f08c1c; }
 .md { line-height: 1.55; overflow-wrap: anywhere; }
 .md > :first-child { margin-top: 0; }
+.md img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
 .md h1, .md h2, .md h3, .md h4, .md h5, .md h6 { margin: 1.2em 0 .4em; line-height: 1.25; }
 .md h1 { font-size: 1.6em; border-bottom: 1px solid var(--line); padding-bottom: .2em; }
 .md h2 { font-size: 1.3em; border-bottom: 1px solid var(--line); padding-bottom: .15em; }

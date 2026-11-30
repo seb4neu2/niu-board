@@ -920,6 +920,24 @@ async function flow(browser, name, viewport) {
   await page.locator('#acctmenu .errlist').waitFor({ state: 'detached' }).catch(() => {});
   ok(await page.evaluate(() => errorList().length === 0 && !JSON.parse(localStorage.getItem('niu_errors')).length) && await page.locator('#acctmenu .errlist').count() === 0, t('errors: Clear empties the list'));
   await page.evaluate(() => closeMenus());
+  // #710: ⋯ → Manual opens web/manual/MANUAL.md read-only, with its pictures; every contents link has its heading
+  await press('#acct');
+  await press('#acctmenu [data-act="manual"]');
+  await page.locator('.mdwin .md h1').waitFor({ timeout: 10000 }).catch(() => {});
+  const man = await page.evaluate(async () => {
+    const md = document.querySelector('.mdwin .md');
+    if (!md) return null;
+    const links = [...md.querySelectorAll('a[href^="#"]')].map(a => a.getAttribute('href').slice(1)).filter(h => !/^\d+$/.test(h));
+    const imgs = [...md.querySelectorAll('img')].map(i => i.getAttribute('src'));
+    const bad = [];
+    for (const src of new Set(imgs)) { const r = await fetch(src); if (!r.ok) bad.push(src); }
+    return { h1: md.querySelector('h1')?.textContent, imgs: imgs.length, bad, lost: links.filter(h => !md.querySelector(`[data-slug="${CSS.escape(h)}"]`)),
+      edit: !!document.querySelector('.mdwin [data-act="mdedit"]'), chapters: md.querySelectorAll('h2').length };
+  });
+  ok(man?.h1 === 'Niu Board manual' && man.imgs >= 10 && !man.bad.length && !man.lost.length && !man.edit && man.chapters >= 11,
+    t('manual: ⋯ → Manual opens it read-only, every picture is there, every contents link has its heading'), JSON.stringify(man));
+  await shot('manual');
+  await page.evaluate(() => { for (const w of [...S.wins]) if (w.id >= FILE_BASE) ACTIONS.close(w.id); });
   errors.splice(0, errors.length, ...errors.filter(e => !/boom 666/.test(e)));   // the test's own error
   ok(errors.length === 0, t('no page errors'), errors.join(' | '));
   ok(s.unknown.length === 0, t('no call the fake API does not know'), s.unknown.join(', '));

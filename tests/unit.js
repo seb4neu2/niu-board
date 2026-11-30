@@ -122,6 +122,8 @@ module.exports = () => {
   // Markdown file window (#579): marked's output cut to safe tags
   eq('mdSafe: script, handler, outside picture, checkbox, link', mdSafe('<h2 onclick="x()">T</h2><script>alert(1)</script><p><img src="https://e.com/a.png" alt="pic"> <input type="checkbox" checked disabled> <a href="javascript:x()">bad</a> <a href="https://e.com/">ok</a></p>'),
     '<h2>T</h2><p>🖼 pic ☑  <a>bad</a> <a href="https://e.com/" target="_blank" rel="noopener noreferrer">ok</a></p>');
+  eq('mdSafe with a base (the manual, #710): own relative picture kept, outside, ../ and // ones not', mdSafe('<p><img src="img/a.png" alt="A" onerror="x()"> <img src="https://e.com/b.png" alt="B"> <img src="../c.png" alt="C"> <img src="//e.com/d.png" alt="D"></p>', 'manual/'),
+    '<p><img src="manual/img/a.png" alt="A" loading="lazy"> 🖼 B 🖼 C 🖼 D</p>');
   // GitHub's extras (#587)
   eq('mdSafe: details, summary, ins kept', mdSafe('<details open><summary>S</summary><p><ins>u</ins></p></details>'), '<details><summary>S</summary><p><ins>u</ins></p></details>');
   eq('footSplit: definitions out (not in a code fence), indented lines go on', footSplit('a[^1]\n\n[^1]: one\n  two\n```\n[^2]: code\n```\nend'),
