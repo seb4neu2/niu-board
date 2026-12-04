@@ -25,6 +25,11 @@ module.exports = () => {
     eq('red hours in Warsaw: US already on summer time', redText(redParts({ y: 2026, mo: 3, d: 10 }, 'Europe/Warsaw')), '14:30–21:00');
     eq('red hours in Hanoi wrap past midnight', redText(redParts({ y: 2026, mo: 11, d: 10 }, 'Asia/Ho_Chi_Minh')), '21:30–04:00');
   } else eq('red hours: none set, nothing red', [!!redAt(new Date('2026-11-09T15:00:00Z')), redText(redParts({ y: 2026, mo: 11, d: 9 }, 'Europe/Warsaw'))], [false, '']);
+  // #710: the missing columns of a fresh Vikunja project, each between its neighbours; a project set up by hand is left alone
+  const fresh3 = [{ id: 1, title: 'To-Do', position: 100 }, { id: 2, title: 'Doing', position: 200 }, { id: 3, title: 'Done', position: 300 }];
+  eq('missingCols: fresh Vikunja gets the 3 Claude columns in order', missingCols(fresh3, 3), [{ title: 'Claude_Plan', position: 133.33333333333334 }, { title: 'Claude_Do', position: 166.66666666666669 }, { title: 'Claude_Done', position: 250 }]);
+  eq('missingCols: a done column with another name counts as Done', missingCols([{ id: 1, title: 'To-Do', position: 1 }, { id: 9, title: 'Finished', position: 2 }], 9).map(c => c.title), ['Claude_Plan', 'Claude_Do', 'Doing', 'Claude_Done']);
+  eq('missingCols: any Claude column = set up by hand, nothing made', missingCols([...fresh3, { id: 4, title: 'Claude_Do', position: 150 }], 3), []);
   const daily = { every: 86400, mode: 0, due: '2026-03-28T08:00:00Z', id: 104 };
   eq('repeatParts in the task zone', repeatParts(daily, 'Europe/Warsaw'), { time: '09:00', weekday: 6, day: 28, fromDone: false, unit: 'days', x: 1 });
   eq('repeatText', [repeatText({ every: 86400 * 14, mode: 0, due: null }), repeatText({ every: 3600, mode: 2, due: null }), repeatText({ every: 0, mode: 1, due: '2026-03-31T08:00:00Z' })],

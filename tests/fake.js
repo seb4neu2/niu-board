@@ -52,11 +52,13 @@ function fresh(board) {   // board: the board's own address (#710: ours or the p
   };
   // unread: Claude's comment on 102 (a New card in the queue)
   const notifications = [{ id: 901, name: 'task.comment', read_at: '0001-01-01T00:00:00Z', notification: { task: { id: 102 }, comment: { id: 506 }, doer: CLAUDE } }];
-  return { tasks, comments, notifications, seq: 600, moves: [], history: [], posts: [], reads: [], unknown: [], calls: [] };
+  return { tasks, comments, notifications, seq: 600, moves: [], history: [], posts: [], reads: [], unknown: [], calls: [], newCols: {} };
 }
 
 // Answers one request; gives { status, json } or null for "not ours" (static files)
 function answer(s, method, url, body) {
+  // the demo (#710, site/demo) brings its own projects, labels and user in s; the tests use the ones above
+  const PROJ = s.projects || PROJECTS, LBL = s.labels || LABELS, ME = s.me || BOSS;
   const u = new URL(url), path = u.pathname, q = u.searchParams;
   const ok = json => ({ status: 200, json });
   const byTask = id => s.tasks.find(t => t.id === id);
@@ -103,31 +105,38 @@ function answer(s, method, url, body) {
     return null;
   }
   const api = path.slice('/api/v1'.length);
-  if (api === '/user' && method === 'GET') return ok({ ...BOSS, settings: { frontend_settings: s.front || { niu_zones: { 104: 'Europe/Warsaw' } } } });
+  if (api === '/user' && method === 'GET') return ok({ ...ME, settings: { frontend_settings: s.front || { niu_zones: { 104: 'Europe/Warsaw' } } } });
   if (api === '/user/settings/general' && method === 'POST') { s.front = body.frontend_settings; return ok({}); }   // task zones, the board's zone (#496)
   if (api === '/users') return ok([CLAUDE]);
-  if (api === '/labels') return ok(LABELS);
+  if (api === '/labels') return ok(LBL);
   if (api === '/notifications') return ok(s.notifications);
   if ((m = api.match(/^\/notifications\/(\d+)$/)) && method === 'POST') { s.reads.push({ id: +m[1], read: body.read }); const n = s.notifications.find(x => x.id === +m[1]); if (n) n.read_at = body.read ? nowIso() : '0001-01-01T00:00:00Z'; return ok({}); }
   // labels and assignees, as → Plan / → Do change them
   if ((m = api.match(/^\/tasks\/(\d+)\/(labels|assignees)(?:\/(\d+))?$/))) {
-    const t = byTask(+m[1]), key = m[2], all = key === 'labels' ? LABELS : [BOSS, CLAUDE];
+    const t = byTask(+m[1]), key = m[2], all = key === 'labels' ? LBL : [ME, CLAUDE];
     if (method === 'PUT') { t[key] = [...t[key], all.find(x => x.id === (body.label_id ?? body.user_id))]; return ok({}); }
     if (method === 'DELETE') { t[key] = t[key].filter(x => x.id !== +m[3]); return ok({}); }
   }
   if (api === '/projects' && method === 'GET') {
-    return ok(PROJECTS.map(p => ({ id: p.id, title: p.title, hex_color: p.hex_color, is_archived: false,
+    return ok(PROJ.map(p => ({ id: p.id, title: p.title, hex_color: p.hex_color, is_archived: false,
       views: [{ id: p.view, view_kind: 'kanban', done_bucket_id: p.done, default_bucket_id: p.def }] })));
   }
   // Vikunja's kanban: per_page counts per column, the filter applies inside each column, count = the column's matches
   if ((m = api.match(/^\/projects\/(\d+)\/views\/(\d+)\/tasks$/)) && method === 'GET') {
-    const p = PROJECTS.find(x => x.id === +m[1]), f = (q.get('filter') || '').replace(/\s/g, '');
+    const p = PROJ.find(x => x.id === +m[1]), f = (q.get('filter') || '').replace(/\s/g, '');
     const per = +q.get('per_page') || 50, page = +q.get('page') || 1;
     s.calls.push(path + u.search);
-    return ok(p.cols.map(([id, title], i) => {
+    const cols = [...p.cols.map(([id, title], i) => ({ id, title, position: i })), ...(s.newCols[p.id] || [])].sort((a, b) => a.position - b.position);
+    return ok(cols.map(({ id, title, position }) => {
       const all = s.tasks.filter(t => t.bucket_id === id && (f === 'done=false' ? !t.done : f === 'done=true' ? t.done : true));
-      return { id, title, position: i, limit: 0, count: all.length, tasks: all.slice((page - 1) * per, page * per) };
+      return { id, title, position, limit: 0, count: all.length, tasks: all.slice((page - 1) * per, page * per) };
     }));
+  }
+  // a new column (#710: the public copy makes the missing Claude columns at start)
+  if ((m = api.match(/^\/projects\/(\d+)\/views\/(\d+)\/buckets$/)) && method === 'PUT') {
+    const c = { id: ++s.seq, title: body.title, position: body.position };
+    (s.newCols[+m[1]] ||= []).push(c);
+    return ok(c);
   }
   // /tasks with the filters the board uses (#449): a project's Done by done time, Done tasks with F# in the title
   if (api === '/tasks' && method === 'GET' && q.get('filter')) {
@@ -140,7 +149,7 @@ function answer(s, method, url, body) {
     return { status: 200, json: list.slice((page - 1) * per, page * per), headers: { 'x-pagination-total-pages': String(Math.ceil(list.length / per)) } };
   }
   if ((m = api.match(/^\/projects\/(\d+)\/views\/(\d+)\/buckets\/(\d+)\/tasks$/)) && method === 'POST') {
-    const t = byTask(body.task_id), p = PROJECTS.find(x => x.id === +m[1]);
+    const t = byTask(body.task_id), p = PROJ.find(x => x.id === +m[1]);
     t.bucket_id = +m[3];
     t.done = t.bucket_id === p.done;
     t.updated = nowIso();
@@ -148,7 +157,7 @@ function answer(s, method, url, body) {
     return ok({ task_id: t.id, bucket_id: t.bucket_id });
   }
   if ((m = api.match(/^\/projects\/(\d+)\/tasks$/)) && method === 'PUT') {
-    const p = PROJECTS.find(x => x.id === +m[1]);
+    const p = PROJ.find(x => x.id === +m[1]);
     const t = { ...s.tasks[0], id: ++s.seq, project_id: p.id, bucket_id: p.def, title: body.title, description: '', labels: [], attachments: [], priority: 0, created: nowIso(), updated: nowIso() };
     s.tasks.push(t);
     return ok(t);
@@ -162,7 +171,7 @@ function answer(s, method, url, body) {
     const id = +m[1];
     if (method === 'GET') return ok((+q.get('page') || 1) > 1 ? [] : s.comments[id] || []);
     if (method === 'PUT') {
-      const c = { id: ++s.seq, comment: body.comment, author: BOSS, created: nowIso(), updated: nowIso() };
+      const c = { id: ++s.seq, comment: body.comment, author: ME, created: nowIso(), updated: nowIso() };
       (s.comments[id] ||= []).push(c);
       byTask(id).updated = nowIso();
       return ok(c);
@@ -187,7 +196,7 @@ function answer(s, method, url, body) {
       if (body.done && t.repeat_after > 0 && !was.startsWith('0001')) {
         t.due_date = new Date(Date.parse(was) + t.repeat_after * 1000).toISOString().replace('.000', '');
         t.done = false;
-        t.bucket_id = PROJECTS.find(x => x.id === t.project_id).def;
+        t.bucket_id = PROJ.find(x => x.id === t.project_id).def;
       }
       return ok(t);
     }
@@ -196,4 +205,6 @@ function answer(s, method, url, body) {
   return { status: 404, json: { message: 'the fake API has no ' + path } };
 }
 
-module.exports = { fresh, answer, DESC101 };
+// node (the tests) or the browser (the live demo on the website, site/demo/config.js)
+if (typeof module === 'object') module.exports = { fresh, answer, DESC101 };
+else globalThis.NiuFake = { answer, BOSS, CLAUDE, LABELS };

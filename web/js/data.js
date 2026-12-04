@@ -11,6 +11,7 @@ import { loadSessions } from './sessions.js';
 import { extra } from './nav.js';
 import { advLoad } from './advisor.js';
 import { goOffline, snapSave } from './offline.js';
+import { MAKE_COLUMNS } from './config.js';
 
 export function toTask(raw, p, bucket) {
   const old = byId(raw.id);
@@ -117,6 +118,39 @@ export async function load(afterWrite = false) {
   snapSave();   // #327: the copy for offline reading, and the board is live again
   loadComments().catch(() => {});
   colorProjects();
+  if (MAKE_COLUMNS) makeColumns().catch(() => {});
+}
+
+// #710: a fresh Vikunja project has To-Do / Doing / Done only. A project with none of the Claude columns gets the
+// missing ones of COLUMNS, each between its neighbours; one that has any of them was set up by hand and is left alone.
+export const COLUMNS = ['To-Do', 'Claude_Plan', 'Claude_Do', 'Doing', 'Claude_Done', 'Done'];
+export function missingCols(buckets, doneId) {
+  if (buckets.some(b => /^Claude_(Plan|Do|Done)$/.test(b.title))) return [];
+  const have = COLUMNS.map(t => buckets.find(b => (t === 'Done' ? b.id === doneId : b.title === t && b.id !== doneId)));
+  const out = [];
+  for (let i = 0; i < COLUMNS.length; i++) {
+    if (have[i]) continue;
+    let j = i;
+    while (j < COLUMNS.length && !have[j]) j++;   // the run i..j-1 is missing
+    const before = [...have.slice(0, i)].reverse().find(Boolean)?.position, after = have[j]?.position;
+    const lo = before ?? (after ?? 0) - 100 * (j - i + 1), hi = after ?? lo + 100 * (j - i + 1);
+    for (let k = i; k < j; k++) out.push({ title: COLUMNS[k], position: lo + (hi - lo) * (k - i + 1) / (j - i + 1) });
+    i = j;
+  }
+  return out;
+}
+let colsMade = false;
+async function makeColumns() {
+  if (colsMade) return;
+  colsMade = true;   // once per page load: a failure (no right to edit) is not tried again every minute
+  let made = 0;
+  for (const p of S.projects) {
+    for (const c of missingCols(p.buckets, p.doneBucket)) {
+      await call(`/projects/${p.id}/views/${p.view}/buckets`, { method: 'PUT', body: c });
+      made++;
+    }
+  }
+  if (made) { toast(`Made ${made} missing column${made > 1 ? 's' : ''}`); load(); }
 }
 
 async function colorProjects() {

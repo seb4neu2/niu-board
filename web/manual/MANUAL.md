@@ -51,6 +51,8 @@ The board reads columns by name. Each name says who acts next:
 | **Done** | nobody's | closed |
 | **Recurrent/Planned** | the clock's | dated and repeating cards; each starts by itself when due |
 
+- **A new project** (Vikunja makes To-Do, Doing, Done) gets the missing Claude_Plan, Claude_Do and Claude_Done
+  the first time the board opens it. A project that already has any of them is left as it is.
 - Other column names show as ordinary columns.
 - **Projects** are the buttons in the top bar. **All** shows every project at once. *New project* and *New column*
   are at the end of the bar and of the columns.

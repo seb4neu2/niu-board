@@ -938,6 +938,10 @@ async function flow(browser, name, viewport) {
     t('manual: ⋯ → Manual opens it read-only, every picture is there, every contents link has its heading'), JSON.stringify(man));
   await shot('manual');
   await page.evaluate(() => { for (const w of [...S.wins]) if (w.id >= FILE_BASE) ACTIONS.close(w.id); });
+  // #710: the public copy makes the Claude columns a fresh project lacks (Lab: To-Do, Done); ours never does
+  const newCols = JSON.stringify(Object.fromEntries(Object.entries(s.newCols).map(([p, l]) => [p, l.map(c => c.title).join(',')])));
+  const wantCols = JSON.stringify(await page.evaluate(() => MAKE_COLUMNS) ? { 5: 'Claude_Plan,Claude_Do,Doing,Claude_Done' } : {});
+  ok(newCols === wantCols, t('missing columns made only in the public copy, only where none of the Claude columns is'), newCols);
   errors.splice(0, errors.length, ...errors.filter(e => !/boom 666/.test(e)));   // the test's own error
   ok(errors.length === 0, t('no page errors'), errors.join(' | '));
   ok(s.unknown.length === 0, t('no call the fake API does not know'), s.unknown.join(', '));
@@ -967,6 +971,7 @@ async function flow(browser, name, viewport) {
     ok(!require('./preload').stale(WEB), 'start: index.html preloads every module (node tests/preload.js writes the list)');
     await flow(browser, 'desktop', { width: 1440, height: 900 });
     await flow(browser, 'phone', { width: 390, height: 844 });
+    await require('./site').site(browser, ok);   // #710: the website and its live demo (ours only: no site/ in the public copy)
   } catch (e) { fails++; console.log(`✘ the run stopped: ${e.message.split('\n').slice(0, 2).join(' ')}\n${(e.stack || '').split('\n').find(l => l.includes('run.js')) || ''}`); }
   await browser.close();
   console.log(`${fails ? `✘ ${fails} of ${count} FAILED` : `✔ all ${count} tests passed`} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
